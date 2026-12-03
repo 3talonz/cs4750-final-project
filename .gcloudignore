@@ -1,0 +1,10 @@
+.gcloudignore
+.git
+.gitignore
+sql/
+deploy/
+build/
+docs/
+README.md
+app.yaml.template
+*.zip

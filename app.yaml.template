@@ -1,0 +1,27 @@
+# App Engine standard: UVA SideQuest
+# deploy/gcp_setup.sh fills the __PLACEHOLDERS__ and writes app.yaml (git-ignored, because it holds DB passwords).
+runtime: php83
+entrypoint: serve index.php
+
+instance_class: F1
+automatic_scaling:
+  # PHP sessions live on the instance, so keep one instance for a class-sized demo.
+  min_instances: 0
+  max_instances: 1
+
+handlers:
+  - url: /assets
+    static_dir: assets
+    secure: always
+  - url: /.*
+    script: auto
+    secure: always
+
+env_variables:
+  DB_DRIVER: "mysql"
+  DB_NAME: "sidequest"
+  DB_SOCKET: "/cloudsql/__INSTANCE_CONNECTION_NAME__"
+  DB_APP_USER: "sq_app_user"
+  DB_APP_PASS: "__APP_USER_PASSWORD__"
+  DB_ADMIN_USER: "sq_app_admin"
+  DB_ADMIN_PASS: "__APP_ADMIN_PASSWORD__"
