@@ -1,4 +1,3 @@
-# secrets: never commit
 app.yaml
 deploy/.secrets
 build/

@@ -22,14 +22,15 @@ SECRETS=deploy/.secrets                 # git-ignored
 
 # ---- passwords: generate once, keep in deploy/.secrets
 if [[ -f $SECRETS ]]; then source "$SECRETS"; fi
-gen() { openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | head -c 20; }
+# Cloud SQL password policy: needs lower, upper, digit and a symbol. '-' is safe in SQL, YAML and sed.
+gen() { echo "$(openssl rand -hex 12)Aa1-"; }
 ROOT_PASSWORD="${ROOT_PASSWORD:-$(gen)}"
 APP_USER_PASSWORD="${APP_USER_PASSWORD:-$(gen)}"
 APP_ADMIN_PASSWORD="${APP_ADMIN_PASSWORD:-$(gen)}"
 DEV_PASSWORD="${DEV_PASSWORD:-$(gen)}"
 umask 077
 cat > "$SECRETS" <<EOF
-ROOT_PASSWORD=$ROOT_PASSWORD
+ROOT_PASSWORD=$(printf %q "$ROOT_PASSWORD")
 APP_USER_PASSWORD=$APP_USER_PASSWORD
 APP_ADMIN_PASSWORD=$APP_ADMIN_PASSWORD
 DEV_PASSWORD=$DEV_PASSWORD
@@ -57,8 +58,8 @@ if [[ "${SKIP_SQL:-0}" != "1" ]]; then
   APP_USER_PASSWORD=$APP_USER_PASSWORD APP_ADMIN_PASSWORD=$APP_ADMIN_PASSWORD DEV_PASSWORD=$DEV_PASSWORD bash deploy/build_sql.sh
   echo
   echo ">>> Loading build/all.sql. When asked for a password, paste the ROOT_PASSWORD from $SECRETS:"
-  grep ROOT_PASSWORD "$SECRETS"
-  gcloud sql connect "$INSTANCE" --user=root --database=sidequest --quiet < build/all.sql
+  printf "ROOT_PASSWORD: %s\n" "$ROOT_PASSWORD"
+  gcloud sql connect "$INSTANCE" --user=root --quiet < build/all.sql
   echo "Database loaded. (Re-run with SKIP_SQL=1 to redeploy without resetting data.)"
 fi
 
