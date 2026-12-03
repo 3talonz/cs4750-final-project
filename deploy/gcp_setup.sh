@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
 # UVA SideQuest: one-time GCP setup + deploy.  Run it in Google Cloud Shell
-# (it already has gcloud and the mysql client and is signed in as you).
-#
-#   git clone <your repo> && cd sidequest
 #   PROJECT_ID=your-gcp-project bash deploy/gcp_setup.sh
 #
 # Creates: Cloud SQL for MySQL 8.0 instance (db-f1-micro), database `sidequest`,
