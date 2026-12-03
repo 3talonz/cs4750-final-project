@@ -314,6 +314,7 @@ function quest_update(int $id): void
     if ($err) { $_SESSION['old_quest'] = $d; flash('error', $err); redirect("/quest/$id/edit"); }
     $ok = tx(function () use ($id, $d, $me) {
         // re-check inside the transaction: someone may have joined since the form was opened
+        lock_quest($id);
         if (quest_is_locked($id)) return false;
         q("UPDATE quest SET title = ?, difficulty = ?, description = ? WHERE quest_id = ? AND user_id = ?",
           [$d['title'], $d['difficulty'], $d['description'], $id, $me['user_id']]);

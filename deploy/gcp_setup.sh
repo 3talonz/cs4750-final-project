@@ -25,12 +25,14 @@ ROOT_PASSWORD="${ROOT_PASSWORD:-$(gen)}"
 APP_USER_PASSWORD="${APP_USER_PASSWORD:-$(gen)}"
 APP_ADMIN_PASSWORD="${APP_ADMIN_PASSWORD:-$(gen)}"
 DEV_PASSWORD="${DEV_PASSWORD:-$(gen)}"
+GRADER_PASSWORD="${GRADER_PASSWORD:-$(gen)}"
 umask 077
 cat > "$SECRETS" <<EOF
 ROOT_PASSWORD=$(printf %q "$ROOT_PASSWORD")
 APP_USER_PASSWORD=$APP_USER_PASSWORD
 APP_ADMIN_PASSWORD=$APP_ADMIN_PASSWORD
 DEV_PASSWORD=$DEV_PASSWORD
+GRADER_PASSWORD=$GRADER_PASSWORD
 EOF
 umask 022
 echo "Passwords saved to $SECRETS (keep this file private)."
@@ -52,7 +54,7 @@ gcloud sql databases describe sidequest --instance="$INSTANCE" >/dev/null 2>&1 \
 
 # ---- 2. Schema, seed data, security (roles + accounts)
 if [[ "${SKIP_SQL:-0}" != "1" ]]; then
-  APP_USER_PASSWORD=$APP_USER_PASSWORD APP_ADMIN_PASSWORD=$APP_ADMIN_PASSWORD DEV_PASSWORD=$DEV_PASSWORD bash deploy/build_sql.sh
+  APP_USER_PASSWORD=$APP_USER_PASSWORD APP_ADMIN_PASSWORD=$APP_ADMIN_PASSWORD DEV_PASSWORD=$DEV_PASSWORD GRADER_PASSWORD=$GRADER_PASSWORD bash deploy/build_sql.sh
   echo
   echo ">>> Loading build/all.sql. When asked for a password, paste the ROOT_PASSWORD from $SECRETS:"
   printf "ROOT_PASSWORD: %s\n" "$ROOT_PASSWORD"

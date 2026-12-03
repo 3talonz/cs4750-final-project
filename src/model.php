@@ -155,10 +155,21 @@ function participation_progress(int $participationId): array
             'complete' => $total > 0 && $done === $total, 'last_done' => $r['last_done'] ?? null];
 }
 
+/**
+ * Lock a quest row until the open transaction ends, so a join and an edit of the same quest run one
+ * after the other. Call it before any other read: MySQL then takes its snapshot after the lock is held.
+ */
+function lock_quest(int $questId): void
+{
+    $forUpdate = db()->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';   // SQLite has no row locks
+    val("SELECT quest_id FROM quest WHERE quest_id = ?" . $forUpdate, [$questId]);
+}
+
 /** Join + initialise one progress row per task, atomically (Milestone 2 transaction). */
 function join_quest(int $userId, int $questId): array
 {
     return tx(function (PDO $pdo) use ($userId, $questId) {
+        lock_quest($questId);
         $q = one("SELECT quest_id, status, user_id FROM quest WHERE quest_id = ?", [$questId]);
         if (!$q) return [false, 'That quest no longer exists.'];
         if ($q['status'] !== 'active') return [false, 'Hidden quests are not accepting new participants.'];
@@ -179,19 +190,35 @@ function join_quest(int $userId, int $questId): array
     });
 }
 
-/** Leave ONLY while at least one task is unfinished (Milestone 2 delete, portable form). */
+/**
+ * Leave ONLY while at least one task is unfinished (Milestone 2 delete, portable form).
+ * Pending flags on this participation go with it: the cascade only removes targets_completion, which would
+ * leave a report with no target in the moderation queue. Resolved reports stay as moderation history.
+ */
 function leave_quest(int $userId, int $participationId): bool
 {
-    return q(
-        "DELETE FROM participation
-         WHERE participation_id = ? AND user_id = ?
-           AND EXISTS (
-               SELECT 1 FROM task t
-               LEFT JOIN progresses_on po
-                      ON po.participation_id = participation.participation_id AND po.task_num = t.task_num
-               WHERE t.quest_id = participation.quest_id AND po.completed_at IS NULL)",
-        [$participationId, $userId]
-    )->rowCount() === 1;
+    return tx(function () use ($userId, $participationId) {
+        $pending = array_column(all(
+            "SELECT tc.report_id FROM targets_completion tc
+             LEFT JOIN resolves rs ON rs.report_id = tc.report_id
+             WHERE tc.participation_id = ? AND rs.report_id IS NULL", [$participationId]), 'report_id');
+        $left = q(
+            "DELETE FROM participation
+             WHERE participation_id = ? AND user_id = ?
+               AND EXISTS (
+                   SELECT 1 FROM task t
+                   LEFT JOIN progresses_on po
+                          ON po.participation_id = participation.participation_id AND po.task_num = t.task_num
+                   WHERE t.quest_id = participation.quest_id AND po.completed_at IS NULL)",
+            [$participationId, $userId]
+        )->rowCount() === 1;
+        if ($left) {
+            foreach ($pending as $rid) {
+                q("DELETE FROM report WHERE report_id = ?", [(int)$rid]);
+            }
+        }
+        return $left;
+    });
 }
 
 /**

@@ -67,9 +67,13 @@ GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX,
 GRANT SELECT ON sidequest.* TO 'sq_readonly_role';
 
 -- ---------------------------------------------------------------- accounts
+-- CREATE USER IF NOT EXISTS leaves an existing account's password alone, so each
+-- ALTER USER below makes a re-run apply the current passwords.
 -- App accounts ('%' because App Engine reaches Cloud SQL through the Cloud SQL proxy socket)
 CREATE USER IF NOT EXISTS 'sq_app_user'@'%'  IDENTIFIED BY '__APP_USER_PASSWORD__';
 CREATE USER IF NOT EXISTS 'sq_app_admin'@'%' IDENTIFIED BY '__APP_ADMIN_PASSWORD__';
+ALTER USER 'sq_app_user'@'%' IDENTIFIED BY '__APP_USER_PASSWORD__';
+ALTER USER 'sq_app_admin'@'%' IDENTIFIED BY '__APP_ADMIN_PASSWORD__';
 GRANT 'sq_app_user_role'  TO 'sq_app_user'@'%';
 GRANT 'sq_app_admin_role' TO 'sq_app_admin'@'%';
 SET DEFAULT ROLE 'sq_app_user_role'  TO 'sq_app_user'@'%';
@@ -80,11 +84,16 @@ CREATE USER IF NOT EXISTS 'hkj7zy_dev'@'%' IDENTIFIED BY '__DEV_PASSWORD__';
 CREATE USER IF NOT EXISTS 'bpk9yc_dev'@'%' IDENTIFIED BY '__DEV_PASSWORD__';
 CREATE USER IF NOT EXISTS 'vfy7pe_dev'@'%' IDENTIFIED BY '__DEV_PASSWORD__';
 CREATE USER IF NOT EXISTS 'kpy4fm_dev'@'%' IDENTIFIED BY '__DEV_PASSWORD__';
+ALTER USER 'hkj7zy_dev'@'%' IDENTIFIED BY '__DEV_PASSWORD__';
+ALTER USER 'bpk9yc_dev'@'%' IDENTIFIED BY '__DEV_PASSWORD__';
+ALTER USER 'vfy7pe_dev'@'%' IDENTIFIED BY '__DEV_PASSWORD__';
+ALTER USER 'kpy4fm_dev'@'%' IDENTIFIED BY '__DEV_PASSWORD__';
 GRANT 'sq_developer_role' TO 'hkj7zy_dev'@'%', 'bpk9yc_dev'@'%', 'vfy7pe_dev'@'%', 'kpy4fm_dev'@'%';
 SET DEFAULT ROLE 'sq_developer_role' TO 'hkj7zy_dev'@'%', 'bpk9yc_dev'@'%', 'vfy7pe_dev'@'%', 'kpy4fm_dev'@'%';
 
--- Read-only account for graders / demos
-CREATE USER IF NOT EXISTS 'sq_grader'@'%' IDENTIFIED BY '__DEV_PASSWORD__';
+-- Read-only account for graders / demos (its own password, never the developers')
+CREATE USER IF NOT EXISTS 'sq_grader'@'%' IDENTIFIED BY '__GRADER_PASSWORD__';
+ALTER USER 'sq_grader'@'%' IDENTIFIED BY '__GRADER_PASSWORD__';
 GRANT 'sq_readonly_role' TO 'sq_grader'@'%';
 SET DEFAULT ROLE 'sq_readonly_role' TO 'sq_grader'@'%';
 

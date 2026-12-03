@@ -53,7 +53,11 @@ Requirements: a GCP project with billing enabled (the course GCP credits work) a
    ```bash
    ROOT_PASSWORD='your-root-password' PROJECT_ID=<your-project-id> bash deploy/gcp_setup.sh
    ```
-   Generated passwords meet Cloud SQL's password policy (lowercase, uppercase, number and symbol). If a run fails partway, `rm deploy/.secrets` before running it again.
+   Generated passwords meet Cloud SQL's password policy (lowercase, uppercase, number and symbol). If a run fails partway, keep `deploy/.secrets` and run the script again: it holds the instance's root password. If you lost that file, set a new root password and pass it as `ROOT_PASSWORD` as shown above:
+   ```bash
+   gcloud sql users set-password root --host=% --instance=sidequest-db --prompt-for-password
+   ```
+   Without `deploy/.secrets`, do not use `SKIP_SQL=1`: the app's database passwords are regenerated and only take effect when the SQL is loaded, which also resets the data.
 3. Open the URL printed at the end. Sign in with a seed account:
    - student: `ethan_le` / `SeedPassword1!`
    - admin (moderator): `kareem_fenaish` / `SeedPassword2!` (also `varun_saxena` / `SeedPassword4!`)
@@ -74,7 +78,7 @@ Requires PHP 8.1+ with `pdo_mysql`.
 
 ```bash
 # 1. bundle the SQL with passwords of your choice (each needs lower, upper, number and symbol)
-APP_USER_PASSWORD='Local-user1' APP_ADMIN_PASSWORD='Local-admin1' DEV_PASSWORD='Local-dev1' bash deploy/build_sql.sh
+APP_USER_PASSWORD='Local-user1' APP_ADMIN_PASSWORD='Local-admin1' DEV_PASSWORD='Local-dev1' GRADER_PASSWORD='Local-grader1' bash deploy/build_sql.sh
 # 2. load it
 mysql -u root -p < build/all.sql
 # 3. run the app
